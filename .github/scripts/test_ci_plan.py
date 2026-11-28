@@ -55,7 +55,7 @@ class TestCIPlan(unittest.TestCase):
         self.assertFalse(plan["docs_only"])
         self.assertEqual(plan["tier"], "t1")
         self.assertEqual(plan["tidy_mode"], "incremental")
-        self.assertEqual(len(plan["build_matrix"]), 10)
+        self.assertEqual(len(plan["build_matrix"]), 8)
         self.assertFalse(plan["has_container_matrix"])
         self.assertFalse(plan["run_docker"])
         self.assertFalse(plan["has_compat_matrix"])
@@ -67,20 +67,18 @@ class TestCIPlan(unittest.TestCase):
             base_ref="unstable",
         )
         matrix = plan["build_matrix"]
-        self.assertEqual(len(matrix), 10)
+        self.assertEqual(len(matrix), 8)
         self.assertEqual(len({job["cache_key"] for job in matrix}), 6)
         jobs = {job["name"]: job for job in matrix}
         keys = {
-            "Ubuntu 24 GCC (shard 1/2)": "ubuntu24-gcc",
-            "Ubuntu 24 GCC (shard 2/2)": "ubuntu24-gcc",
+            "Ubuntu 24 GCC": "ubuntu24-gcc",
             "Ubuntu 24 Clang with OpenSSL": "ubuntu24-clang-openssl",
             "Ubuntu 24 GCC (Old Encoding + Lua)": "ubuntu24-gcc-oldenc-lua",
             "Darwin Clang arm64 with OpenSSL (shard 1/2)": "macos15-clang-openssl",
             "Darwin Clang arm64 with OpenSSL (shard 2/2)": "macos15-clang-openssl",
             "Ubuntu ARM Clang": "ubuntu24-arm64-clang",
-            "Ubuntu Clang ASan + UBSan (cpp unit)": "ubuntu22-clang-asan-ubsan",
-            "Ubuntu Clang ASan + UBSan (go shard 1/2)": "ubuntu22-clang-asan-ubsan",
-            "Ubuntu Clang ASan + UBSan (go shard 2/2)": "ubuntu22-clang-asan-ubsan",
+            "Ubuntu Clang ASan + UBSan (shard 1/2)": "ubuntu22-clang-asan-ubsan",
+            "Ubuntu Clang ASan + UBSan (shard 2/2)": "ubuntu22-clang-asan-ubsan",
         }
         self.assertEqual({name: job["cache_key"] for name, job in jobs.items()}, keys)
         for job in matrix:
@@ -96,43 +94,33 @@ class TestCIPlan(unittest.TestCase):
         self.assertEqual(oldenc_lua["without_luajit"], "-DENABLE_LUAJIT=OFF")
 
         # Combined ASan + UBSan job must pass comma-separated Go build tags.
-        asan_ubsan = jobs["Ubuntu Clang ASan + UBSan (go shard 1/2)"]
+        asan_ubsan = jobs["Ubuntu Clang ASan + UBSan (shard 1/2)"]
         self.assertIn("-DENABLE_ASAN=ON", asan_ubsan["with_sanitizer"])
         self.assertIn("-DENABLE_UBSAN=ON", asan_ubsan["with_sanitizer"])
         self.assertEqual(asan_ubsan["go_tags"], "-tags=ignore_when_asan,ignore_when_ubsan")
 
     def test_tier1_cpp_and_go_responsibilities(self) -> None:
         jobs = ci_plan.tier1_build_matrix()
-        offsets_by_key = {
-            "ubuntu24-gcc": "25,0",
-            "macos15-clang-openssl": "46,0",
-            "ubuntu22-clang-asan-ubsan": "0,0",
+        shard_settings = {
+            "macos15-clang-openssl": ("46,0", 3, 2),
+            "ubuntu22-clang-asan-ubsan": ("95,0", 2, 1),
         }
         for key in {job["cache_key"] for job in jobs}:
             with self.subTest(cache_key=key):
                 variant = [job for job in jobs if job["cache_key"] == key]
-                self.assertEqual(sum(job["run_cpp_test"] for job in variant), 1)
-                cpp_only = [job for job in variant if not job["run_go_test"]]
-                separate_cpp = key == "ubuntu22-clang-asan-ubsan"
-                self.assertEqual(len(cpp_only), int(separate_cpp))
-                for job in cpp_only:
-                    self.assertIs(job["run_cpp_test"], True)
-                    self.assertIs(job["run_go_test"], False)
-                    self.assertEqual((job["shard_index"], job["shard_total"], job["shard_offsets"]), (1, 1, ""))
-
-                offsets = offsets_by_key.get(key, "")
+                offsets, pkg_parallel, test_parallel = shard_settings.get(key, ("", 4, 2))
                 total = 2 if offsets else 1
-                go_jobs = [job for job in variant if job["run_go_test"]]
-                self.assertEqual(len(go_jobs), total)
-                for index, job in enumerate(go_jobs, start=1):
+                self.assertEqual(len(variant), total)
+                for index, job in enumerate(variant, start=1):
                     self.assertEqual(job["shard_total"], total)
                     self.assertEqual(job["shard_index"], index)
                     self.assertEqual(job["shard_offsets"], offsets)
+                    self.assertEqual(job["go_pkg_parallel"], pkg_parallel)
+                    self.assertEqual(job["go_parallel"], test_parallel)
                     self.assertIs(job["run_go_test"], True)
-                    self.assertIs(job["run_cpp_test"], not separate_cpp and index == 1)
-                for job in variant:
-                    self.assertIs(job["build_unittest"], job["run_cpp_test"])
-                    self.assertIs(job["skip_kvrocks2redis"], key in {"macos15-clang-openssl", "ubuntu22-clang-asan-ubsan"})
+                    self.assertIs(job["run_cpp_test"], index == 1)
+                    self.assertIs(job["build_unittest"], index == 1)
+                    self.assertIs(job["skip_kvrocks2redis"], key in shard_settings)
 
     def test_tier1_escalates_on_cmake_and_storage_changes(self) -> None:
         plan = ci_plan.build_plan(

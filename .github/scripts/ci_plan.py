@@ -159,14 +159,13 @@ def _container_job(
     }
 
 
-def _go_shards(job: Dict[str, Any], offsets: str, *, cpp_on_first_shard: bool = True) -> List[Dict[str, Any]]:
+def _go_shards(job: Dict[str, Any], offsets: str) -> List[Dict[str, Any]]:
     shards = []
-    label = "shard" if cpp_on_first_shard else "go shard"
     for index in (1, 2):
-        run_cpp_test = cpp_on_first_shard and index == 1
+        run_cpp_test = index == 1
         shards.append(dict(
             job,
-            name=f"{job['name']} ({label} {index}/2)",
+            name=f"{job['name']} (shard {index}/2)",
             shard_index=index,
             shard_total=2,
             shard_offsets=offsets,
@@ -205,7 +204,7 @@ def tier1_build_matrix() -> List[Dict[str, Any]]:
     )
 
     return [
-        *_go_shards(gcc, "25,0"),
+        gcc,
         _job(
             "Ubuntu 24 Clang with OpenSSL",
             "ubuntu-24.04",
@@ -238,8 +237,8 @@ def tier1_build_matrix() -> List[Dict[str, Any]]:
             with_lld="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
             use_ccache=True,
         ),
-        dict(sanitizer, name=f"{sanitizer['name']} (cpp unit)", run_go_test=False),
-        *_go_shards(sanitizer, "0,0", cpp_on_first_shard=False),
+        # Shard 1 also spends about 79s running C++ unit tests and 16s linking them.
+        *_go_shards(sanitizer, "95,0"),
     ]
 
 
