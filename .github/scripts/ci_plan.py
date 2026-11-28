@@ -105,7 +105,6 @@ def _job(
     go_tags: str = "",
     use_ccache: bool = False,
     skip_kvrocks2redis: bool = False,
-    shard_total: int = 1,
 ) -> Dict[str, Any]:
     if with_sanitizer:
         go_pkg_parallel = 2
@@ -134,8 +133,11 @@ def _job(
         "go_parallel": 1 if with_sanitizer else 2,
         "skip_kvrocks2redis": skip_kvrocks2redis,
         "shard_index": 1,
-        "shard_total": shard_total,
+        "shard_total": 1,
+        "shard_offsets": "",
         "run_cpp_test": True,
+        "run_go_test": True,
+        "build_unittest": True,
     }
 
 
@@ -157,16 +159,53 @@ def _container_job(
     }
 
 
+def _go_shards(job: Dict[str, Any], offsets: str, *, cpp_on_first_shard: bool = True) -> List[Dict[str, Any]]:
+    shards = []
+    label = "shard" if cpp_on_first_shard else "go shard"
+    for index in (1, 2):
+        run_cpp_test = cpp_on_first_shard and index == 1
+        shards.append(dict(
+            job,
+            name=f"{job['name']} ({label} {index}/2)",
+            shard_index=index,
+            shard_total=2,
+            shard_offsets=offsets,
+            run_cpp_test=run_cpp_test,
+            build_unittest=run_cpp_test,
+        ))
+    return shards
+
+
 def tier1_build_matrix() -> List[Dict[str, Any]]:
-    jobs = [
-        # Canonical Makefiles + GNU ld baseline guarding real user source builds.
-        _job(
-            "Ubuntu 24 GCC",
-            "ubuntu-24.04",
-            "gcc",
-            "ubuntu24-gcc",
-            use_ccache=True,
-        ),
+    # Canonical Makefiles + GNU ld baseline guarding real user source builds.
+    gcc = _job("Ubuntu 24 GCC", "ubuntu-24.04", "gcc", "ubuntu24-gcc", use_ccache=True)
+    # CMakeLists.txt forces DISABLE_JEMALLOC=ON on Apple hosts, covering no-jemalloc too.
+    darwin = _job(
+        "Darwin Clang arm64 with OpenSSL",
+        "macos-15",
+        "auto",
+        "macos15-clang-openssl",
+        with_ninja="--ninja",
+        with_openssl="-DENABLE_OPENSSL=ON",
+        use_ccache=True,
+        skip_kvrocks2redis=True,
+    )
+    sanitizer = _job(
+        "Ubuntu Clang ASan + UBSan",
+        "ubuntu-22.04",
+        "clang",
+        "ubuntu22-clang-asan-ubsan",
+        with_ninja="--ninja",
+        with_lld="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
+        without_jemalloc="-DDISABLE_JEMALLOC=ON",
+        with_sanitizer="-DENABLE_ASAN=ON -DENABLE_UBSAN=ON",
+        go_tags="-tags=ignore_when_asan,ignore_when_ubsan",
+        use_ccache=True,
+        skip_kvrocks2redis=True,
+    )
+
+    return [
+        *_go_shards(gcc, "25,0"),
         _job(
             "Ubuntu 24 Clang with OpenSSL",
             "ubuntu-24.04",
@@ -188,18 +227,7 @@ def tier1_build_matrix() -> List[Dict[str, Any]]:
             new_encoding="-DENABLE_NEW_ENCODING=FALSE",
             use_ccache=True,
         ),
-        # CMakeLists.txt forces DISABLE_JEMALLOC=ON on Apple hosts, covering no-jemalloc too.
-        _job(
-            "Darwin Clang arm64 with OpenSSL",
-            "macos-15",
-            "auto",
-            "macos15-clang-openssl",
-            with_ninja="--ninja",
-            with_openssl="-DENABLE_OPENSSL=ON",
-            use_ccache=True,
-            skip_kvrocks2redis=True,
-            shard_total=2,
-        ),
+        *_go_shards(darwin, "46,0"),
         _job(
             "Ubuntu ARM Clang",
             "ubuntu-24.04-arm",
@@ -210,35 +238,9 @@ def tier1_build_matrix() -> List[Dict[str, Any]]:
             with_lld="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
             use_ccache=True,
         ),
-        _job(
-            "Ubuntu Clang ASan + UBSan",
-            "ubuntu-22.04",
-            "clang",
-            "ubuntu22-clang-asan-ubsan",
-            with_ninja="--ninja",
-            with_lld="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
-            without_jemalloc="-DDISABLE_JEMALLOC=ON",
-            with_sanitizer="-DENABLE_ASAN=ON -DENABLE_UBSAN=ON",
-            go_tags="-tags=ignore_when_asan,ignore_when_ubsan",
-            use_ccache=True,
-            skip_kvrocks2redis=True,
-            shard_total=2,
-        ),
+        dict(sanitizer, name=f"{sanitizer['name']} (cpp unit)", run_go_test=False),
+        *_go_shards(sanitizer, "0,0", cpp_on_first_shard=False),
     ]
-    matrix = []
-    for job in jobs:
-        shard_total = job["shard_total"]
-        if shard_total == 1:
-            matrix.append(job)
-            continue
-        for shard_index in range(1, shard_total + 1):
-            matrix.append(dict(
-                job,
-                name=f"{job['name']} (shard {shard_index}/{shard_total})",
-                shard_index=shard_index,
-                run_cpp_test=shard_index == 1,
-            ))
-    return matrix
 
 
 def tier2_build_matrix() -> List[Dict[str, Any]]:
@@ -651,7 +653,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.emit_warmup_matrix:
         jobs_by_cache_key = {}
         for job in tier1_build_matrix():
-            jobs_by_cache_key.setdefault(job["cache_key"], job)
+            jobs_by_cache_key.setdefault(job["cache_key"], dict(job, build_unittest=True))
         matrix = json.dumps(list(jobs_by_cache_key.values()), separators=(",", ":"))
         output = f"warmup_matrix={matrix}\n"
         if args.github_output:

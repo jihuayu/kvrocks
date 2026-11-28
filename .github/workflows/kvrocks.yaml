@@ -294,6 +294,7 @@ jobs:
         with:
           python-version: 3.x
       - uses: actions/setup-go@v7
+        if: ${{ matrix.run_go_test != false }}
         with:
           go-version-file: 'tests/gocase/go.mod'
           cache: true
@@ -301,7 +302,8 @@ jobs:
 
       - name: Build Kvrocks
         run: |
-          ./x.py build -j$NPROC --unittest --compiler ${{ matrix.compiler }} ${{ matrix.without_jemalloc }} \
+          ./x.py build -j$NPROC ${{ matrix.build_unittest != false && '--unittest' || '' }} \
+            --compiler ${{ matrix.compiler }} ${{ matrix.without_jemalloc }} \
             ${{ matrix.without_luajit }} ${{ matrix.with_ninja }} ${{ matrix.with_lld }} ${{ matrix.with_sanitizer }} \
             ${{ matrix.with_openssl }} ${{ matrix.new_encoding }} ${{ env.CMAKE_EXTRA_DEFS }} ${{ env.CCACHE_CMAKE_DEFS }} \
             --dep-dir ${{ env.KVROCKS_DEPS_CACHE_DIR }}
@@ -324,6 +326,7 @@ jobs:
           ./x.py test cpp
 
       - name: Run Go Integration Cases
+        if: ${{ matrix.run_go_test != false }}
         run: |
           ulimit -c unlimited
           export LSAN_OPTIONS="suppressions=$(realpath ./tests/lsan-suppressions)"
@@ -344,8 +347,13 @@ jobs:
           fi
           packages=()
           if [[ "${{ matrix.shard_total }}" -gt 1 ]]; then
+            shard_options=()
+            if [[ -n "${{ matrix.shard_offsets }}" ]]; then
+              shard_options+=(--shard-offsets "${{ matrix.shard_offsets }}")
+            fi
             shard_packages=$(GOFLAGS="${GOFLAGS:-} ${{ matrix.go_tags }}" python3 .github/scripts/go_test_shard.py \
-              --shard-index ${{ matrix.shard_index }} --shard-total ${{ matrix.shard_total }} --gocase-dir tests/gocase)
+              --shard-index ${{ matrix.shard_index }} --shard-total ${{ matrix.shard_total }} --gocase-dir tests/gocase \
+              --lanes "${{ matrix.go_pkg_parallel || 2 }}" "${shard_options[@]}")
             if [[ -z "$shard_packages" ]]; then
               echo "No Go packages assigned to this shard."
               exit 0
@@ -358,13 +366,13 @@ jobs:
             $GOCASE_RUN_ARGS ${{ matrix.go_tags }}
 
       - name: Install redis-py
-        if: ${{ matrix.run_cpp_test != false && !matrix.skip_kvrocks2redis }}
+        if: ${{ matrix.run_cpp_test != false && matrix.run_go_test != false && !matrix.skip_kvrocks2redis }}
         run: pip3 install redis==5.2.0
 
       - name: Run kvrocks2redis Test
         # Currently, when enabling TSan/ASan or running on macOS, value mismatches can occur in destination Redis.
         # See https://github.com/apache/kvrocks/issues/2195.
-        if: ${{ matrix.run_cpp_test != false && !matrix.skip_kvrocks2redis }}
+        if: ${{ matrix.run_cpp_test != false && matrix.run_go_test != false && !matrix.skip_kvrocks2redis }}
         run: |
           ulimit -c unlimited
           export LSAN_OPTIONS="suppressions=$(realpath ./tests/lsan-suppressions)"
@@ -372,7 +380,7 @@ jobs:
           bash .github/scripts/test_kvrocks2redis.sh
 
       - name: Find reports and crashes
-        if: always()
+        if: ${{ always() && matrix.run_go_test != false }}
         run: |
           SANITIZER_OUTPUT=$(grep -rI "Sanitizer:" tests/gocase/workspace || true)
           if [[ $SANITIZER_OUTPUT ]]; then
@@ -394,7 +402,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() && startsWith(matrix.os, 'ubuntu') }}
         with:
-          name: kvrocks-coredumps-${{ matrix.cache_key }}-${{ matrix.shard_index }}
+          name: kvrocks-coredumps-${{ matrix.cache_key }}-${{ matrix.shard_index }}-${{ matrix.shard_total }}
           path: |
             ./build/kvrocks
             ./coredumps/*
