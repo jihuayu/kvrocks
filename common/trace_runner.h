@@ -455,7 +455,7 @@ ExperimentResult RunStream(std::string case_id,
                            uint64_t seed,
                            const RunOptions &opts = {}) {
   const uint32_t num_inst = std::max<uint32_t>(1U, opts.num_instances);
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
   std::filesystem::path case_dir =
       opts.base_db_dir.empty() ? (std::filesystem::temp_directory_path() / ("topk_sim_" + case_id))
                                : (std::filesystem::path(opts.base_db_dir) / case_id);
@@ -475,7 +475,7 @@ ExperimentResult RunStream(std::string case_id,
         reserve_cmd.type = CommandType::kReserve;
         for (uint32_t i = 0; i < num_inst; ++i) {
           std::string key_name = (num_inst == 1) ? "topk_sim_key" : ("topk_sim_key_" + std::to_string(i));
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
           KvrocksKV kv(session.storage(), session.ctx(), std::move(key_name), /*version=*/1);
 #else
           KvrocksKV kv(std::move(key_name), /*version=*/1);
@@ -541,13 +541,13 @@ ExperimentResult RunStream(std::string case_id,
         threads.emplace_back([&, tid, t_cmds, t_warmup]() {
           auto &out = worker_outs[tid];
           try {
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
             engine::Context thread_ctx(session.storage());
 #endif
             std::vector<std::unique_ptr<KvrocksKV>> local_kvs;
             for (uint32_t k = tid; k < num_inst; k += num_threads) {
               std::string key_name = (num_inst == 1) ? "topk_sim_key" : ("topk_sim_key_" + std::to_string(k));
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
               local_kvs.push_back(std::make_unique<KvrocksKV>(session.storage(), &thread_ctx, std::move(key_name), /*version=*/1));
 #else
               local_kvs.push_back(std::make_unique<KvrocksKV>(std::move(key_name), /*version=*/1));
@@ -668,7 +668,7 @@ ExperimentResult RunStream(std::string case_id,
       }
       // Snapshot RocksDB Statistics before manual Flush/CompactRange and final LIST
       RocksDBStatsSnapshot stats_end = session.SnapshotRocksDBStats();
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
       (void)session.DumpRocksDBStats((case_dir / "rocksdb_stats.txt").string());
 #endif
       // Fetch final LIST for sample key 0 after stats_end (excluded from latency, KVStats, and cache metrics)
@@ -676,7 +676,7 @@ ExperimentResult RunStream(std::string case_id,
       {
         using Store = TopKStore<KvrocksKV, BL, HL, UseIndex>;
         Rng list_rng(seed);
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
         std::string key0_name = (num_inst == 1) ? "topk_sim_key" : "topk_sim_key_0";
         KvrocksKV inst0_kv(session.storage(), session.ctx(), std::move(key0_name), /*version=*/1);
         Store store(&inst0_kv, geo, bl, hl);
@@ -741,7 +741,7 @@ ExperimentResult RunStream(std::string case_id,
   kvs.reserve(num_inst);
   for (uint32_t i = 0; i < num_inst; ++i) {
     std::string key_name = (num_inst == 1) ? "topk_sim_key" : ("topk_sim_key_" + std::to_string(i));
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
     kvs.push_back(std::make_unique<KvrocksKV>(session.storage(), session.ctx(), std::move(key_name), /*version=*/1));
 #else
     kvs.push_back(std::make_unique<KvrocksKV>(std::move(key_name), /*version=*/1));
@@ -859,7 +859,7 @@ ExperimentResult RunStream(std::string case_id,
   }
   // Snapshot RocksDB Statistics before manual Flush/CompactRange and final LIST
   RocksDBStatsSnapshot stats_end = session.SnapshotRocksDBStats();
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
   (void)session.DumpRocksDBStats((case_dir / "rocksdb_stats.txt").string());
 #endif
 

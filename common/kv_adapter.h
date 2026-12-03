@@ -23,7 +23,7 @@
 
 #include "common/rocksdb_stub.h"
 
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
 #include <rocksdb/statistics.h>
 
 #include "config/config.h"
@@ -138,7 +138,7 @@ concept KVBackend = requires(KV &kv,
   { kv.stats() } -> std::same_as<const KVStats &>;
 };
 
-#ifdef TOPK_SIM_USE_ROCKSDB
+#if defined(TOPK_SIM_USE_ROCKSDB) && !defined(TOPK_SIM_STANDALONE_ROCKSDB)
 
 /**
  * @brief RAII embedded Kvrocks storage session isolated per benchmark case.
@@ -545,7 +545,7 @@ class KvrocksKV {
     std::string value;
   };
 
-  class LocalBatch : public rocksdb::WriteBatchBase {
+  class LocalBatch {
    public:
     std::vector<PendingWrite> ops;
   };

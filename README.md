@@ -1,134 +1,67 @@
-# TopK Storage Layout Simulator MVP (C++20)
+# TopK Storage Layout Simulator & SG-TopK Benchmark Suite (C++20)
 
-A standalone C++20 simulator for evaluating Top-K data type designs in **Apache Kvrocks** under stateless-process, RocksDB-persisted constraints. It benchmarks **Cuckoo Counter (`CC`)** and **HeavyKeeper (`HK`)** across counter/heap storage layouts, bucket encodings, and cache-penetration workloads to measure logical KV cost, real RocksDB I/O and latency, and estimation accuracy.
+A standalone C++20 simulator and real-RocksDB benchmark suite for evaluating Top-K data type designs in **Apache Kvrocks** under stateless-process, RocksDB-persisted, and uncompressed-WAL master-replica replication constraints.
 
-Full benchmark results and design selection are documented in [doc/topk-exploration-report.md](doc/topk-exploration-report.md). Module APIs and call relationships are documented in [doc/api-and-call-graph.md](doc/api-and-call-graph.md), and the SCOR script guide is in [scripts/README.md](scripts/README.md).
+- **SG-TopK Design & 7-Suite Head-to-Head Benchmark Report (Proposed)**: **[doc/sg-topk-design-and-benchmark.md](doc/sg-topk-design-and-benchmark.md)**
+- **Baseline Exploration Report (`M1`–`M13` `CC` & `H1`–`H13` `HK` from Discussion #3837)**: [doc/topk-exploration-report.md](doc/topk-exploration-report.md)
+- **Module APIs & Call Graph**: [doc/api-and-call-graph.md](doc/api-and-call-graph.md)
 
----
+## 1. Summary of Findings (`SG-TopK` vs. `M10` & `H10`)
 
-## 1. Key Findings
-
-- **Recommended Default (`CC`)**: **`M10` (`Bucket-Page{512} + Heap-Fixed`) + `16b4` encoding (`--cc-maxloop=0`)**
-  - `16 B` bucket with 4 slots, naturally byte-aligned (`4 x 16-bit` fingerprints + `8 / 8 / 16 / 32-bit` tiered counters, max count `2^32 - 1`).
-  - Passes **15 / 20** main accuracy-grid points (`Recall >= 0.98`, `ARE <= 0.05`), **6 / 6** Zipf skewness points at `ml = 0`, and **4 / 4** 5M high-count stress points.
-  - Under 2,000-instance cache penetration (`64 MiB` Block Cache, 8 threads, 5M commands, `64 B` items), reduces Compaction writes to `1/5.8` of `H10` (`8.05 GiB` vs. `46.46 GiB`) and `35.8%` of `M1` (`22.52 GiB`), with `82.6%` Block Cache hit ratio.
-- **Best `HK` Baseline**: **`H10` (`Bucket-Page{512} + Heap-Fixed`) + fixed `8 B` bucket (`32-bit` fp + `32-bit` count)**.
-
----
+- **Proposed Unified Design — `SG-TopK` (`sg/sg_metadata.h`, `sg/sg_topk.h`)**:
+  - Four-segment RocksDB layout (`'D'` compact prefix hot directory + `'H'` `512 B` hot counter pages + `'V'` isolated raw strings + `'B'` `512 B` pages of `16 x 32 B` naturally aligned 7-slot buckets `[fp16 x 7][cnt16 x 5][cnt32 x 2]`) with per-key CSPRNG-seeded `SipHash-2-4`.
+  - **Accuracy**: Passes **`16 / 20`** main accuracy-grid points (`4 / 4` already at `4 KiB`, vs. `14 / 20` for `M10` and `9 / 20` for `H10`), eliminates `16b4`'s single-32-bit-slot elephant clamping (`P3_wh ARE = 0.0000` vs. `M10`'s `0.2474`), and guarantees strict exact-`k` consistency across `TOPK.QUERY`, `TOPK.LIST`, and eviction replies.
+  - **Single-Instance Real RocksDB (`P1`–`P6`)**: Cuts physical WAL volume by **`3.1x` at `k = 100`** (`88.0 MiB` vs. `273.3 MiB`) and **`22.3x` at `k = 1000, 256 B`** (`106.1 MiB` vs. `2,365.9 MiB`), with **`22.7x` lower P99 latency** (`118.8 us` vs. `2,693.6 us`).
+  - **Cache Penetration & Sparse Keys**: Reduces Compaction writes by **`2.23x` vs. `M10`** (`9.08x` vs. `H10`) under `4x` Block Cache oversubscription (`92.3%` cache hit), and shrinks compacted SST size by **`5.0x` vs. `M10`** (`7.51 MiB` vs. `37.63 MiB`, `0` `'B'` pages allocated) across `2,000` sparse cold keys.
+  - **Master-Replica `16 GiB` WAL Survival Window**: Extends replica catch-up window at `k = 1000, Batch = 1` (`20K items/s`) from **`1.1 min` (`M10`, `116.5x` WAL amp)** to **`18.4 min` (`SG-TopK`, `6.94x` WAL amp)** while delivering **`5.4x` higher** single-thread RocksDB throughput (`70.4 K` vs. `13.0 K items/s`).
 
 ## 2. Directory Structure
 
 ```text
 .
-├── CMakeLists.txt             # C++20 standalone in-memory simulator & unit test build
-├── bench_main.cc              # Main benchmark CLI (in-memory stub & embedded RocksDB)
+├── CMakeLists.txt             # C++20 simulator, unit tests, and standalone RocksDB benchmark build
+├── sg_bench_rocksdb.cc        # 7-suite head-to-head benchmark (SG-TopK vs. M10, M1, H10 on RocksDB)
+├── bench_main.cc              # Baseline SCOR benchmark CLI (M1-M13, H1-H13)
 ├── main.cc                    # Compile-time matrix instantiation entry
 ├── kvrocks_stats.conf         # Kvrocks config with periodic RocksDB stats dump
-├── run_plan_full.env          # Default benchmark plan configuration
-├── run_plan_stats.env         # Plan configuration using kvrocks_stats.conf
-├── common/                    # Shared infrastructure for CC and HK
-│   ├── rocksdb_stub.h         # Lightweight RocksDB Status/Slice/WriteBatchBase stubs
-│   ├── kv_adapter.h           # KVBackend concept, KVStats, IsolatedStorageSession, KvrocksKV
-│   ├── layouts.h              # Geometry, BucketPage/BucketBlob/HeapBlob/HeapSlot/HeapFixed layouts
-│   ├── heap_fixed.h           # Heap-Fixed HeapMeta codec and 64-bit item fingerprint
-│   ├── topk_store.h           # TopKStore<KV, BL, HL, UseIndex> (per-command page cache & FlushTo)
-│   ├── execute_topk.h         # Unified execution template for 7 TopK commands
-│   └── trace_runner.h         # ZipfCommandStream, ExactTopKOracle, single/multi-instance runner
-├── cc/                        # Cuckoo Counter implementation
-│   ├── cc_metadata.h          # CCParams, CCMetadata, 6 CCBucketEncoding definitions
-│   ├── cuckoo_counter.h       # CuckooCounter<Store> (Algorithms 1-4 and all bucket codecs)
-│   └── cf_calibration.h       # CA-1 calibration against Kvrocks Cuckoo Filter (PR #3567)
-├── hk/                        # HeavyKeeper implementation
-│   ├── hk_metadata.h          # HKParams and HKMetadata
-│   ├── heavy_keeper.h         # HeavyKeeper<Store> (Optimizations I & II, decay^count, min-heap)
-│   ├── pr3242_layouts.h       # PR #3242 field-level subkey layouts (calibration only)
-│   └── hk_calibration.h       # CA-2 calibration against PR #3242 (414 Gets / 18 Puts)
-├── scripts/                   # Full SCOR benchmark runners, log parser, and generic plotter
-│   ├── README.md              # Script-to-SCOR phase mapping and usage guide
-│   ├── topk_bench_en.sh       # Core staged benchmark runner, archiver, and plotter
-│   ├── plot_bench_csv_en.py   # Reusable offline HTML/SVG report generator (stdlib only)
-│   ├── parse_rocksdb_log_en.py# RocksDB LOG statistics parser
-│   ├── run_s1_screening.sh    # Step 1: invariance checks & extreme-corner pruning
-│   ├── run_c2a_accuracy.sh    # Step 2 Track A: accuracy grid, alpha/maxloop, 5M stress
-│   ├── run_c2b1_qheap.sh      # Step 2 Track B1: Q_heap P1-P6 logical cost & 1 MiB guard
-│   ├── run_c2b2_rocksdb.sh    # Step 2 Track B2: single-instance RocksDB & E2-B 5M stress
-│   ├── run_c2b3_penetration.sh# Step 2 Track B3: 2,000-instance cache-penetration runner
-│   ├── run_c2b4_sparse.sh     # Step 2 Track B4: sparse cold-key & page-size runner
-│   └── run_c4_confirm.sh      # Step 4: multi-seed & 10M confirmation runner
-├── tests/                     # Unit tests (stage1..stage4)
-│   ├── stage1_test.cc
-│   ├── stage2_cc_test.cc
-│   ├── stage3_hk_test.cc
-│   └── stage4_heap_fixed_test.cc
+├── sg/                        # Proposed SG-TopK implementation
+│   ├── sg_metadata.h          # SipHash-2-4, SGParams, and 44B big-endian SGMetadata codec
+│   └── sg_topk.h              # SGTopK<KV> 4-segment ('D', 'H', 'V', 'B') engine & PageCache
+├── common/                    # Shared infrastructure for CC, HK, and trace generation
+├── cc/                        # Cuckoo Counter implementation (M1-M13, 16b4)
+├── hk/                        # HeavyKeeper implementation (H1-H13)
+├── scripts/
+│   ├── plot_sg_figures.py     # Generates doc/images/sg_01..sg_04_*.svg figures
+│   └── ...                    # Baseline SCOR runners and log parsers
+├── tests/
+│   ├── stage1_test.cc .. stage4_heap_fixed_test.cc
+│   └── stage5_sg_test.cc      # Unit tests for SG-TopK semantics, codecs, and eviction invariants
 └── doc/
-    ├── topk-exploration-report.md  # Full exploration and benchmark report
-    ├── api-and-call-graph.md       # Module API reference and call graph
-    └── images/                     # 8 English SVG figures referenced by the report
+    ├── sg-topk-design-and-benchmark.md  # SG-TopK design & 7-suite empirical comparison report
+    ├── topk-exploration-report.md       # Baseline M1-M13 / H1-H13 exploration report
+    ├── api-and-call-graph.md            # Baseline module API reference
+    └── images/                          # SVG architecture and benchmark figures
 ```
 
----
+## 3. Building and Running
 
-## 3. Storage Layout Matrix
+### 3.1 Build with Standalone Real RocksDB Benchmark (`librocksdb-dev`)
 
-| CC ID | HK ID | Counter Layout (`'B'`) | Heap Layout (`'H'` / `'I'` / `'V'`) | Secondary Index |
-| --- | --- | --- | --- | --- |
-| `M1` | `H1` | `Bucket-Page{512}` | `Heap-Blob` | No |
-| `M2` | `H2` | `Bucket-Page{512}` | `Heap-Slot` (linear scan) | No |
-| `M3` | `H3` | `Bucket-Page{512}` | `Heap-Slot` | Yes |
-| `M4` | `H4` | `Bucket-Page{2048}` | `Heap-Blob` | No |
-| `M5` | `H5` | `Bucket-Page{2048}` | `Heap-Slot` (linear scan) | No |
-| `M6` | `H6` | `Bucket-Page{2048}` | `Heap-Slot` | Yes |
-| `M7` | `H7` | `Bucket-Blob` | `Heap-Blob` | No |
-| `M8` | `H8` | `Bucket-Blob` | `Heap-Slot` (linear scan) | No |
-| `M9` | `H9` | `Bucket-Blob` | `Heap-Slot` | Yes |
-| `M10` | `H10` | `Bucket-Page{512}` | `Heap-Fixed` (`'H'` meta + `'V'` raw items) | No |
-| `M11` | `H11` | `Bucket-Page{2048}` | `Heap-Fixed` (`'H'` meta + `'V'` raw items) | No |
-| `M12` | `H12` | `Bucket-Page{1024}` | `Heap-Blob` | No |
-| `M13` | `H13` | `Bucket-Page{1024}` | `Heap-Fixed` (`'H'` meta + `'V'` raw items) | No |
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTOPK_SIM_STANDALONE_ROCKSDB=ON
+cmake --build build -j
 
-Supported `CC` bucket encodings (`--cc-encoding`): `8b`, `16b`, `16b-narrow`, `12b4`, `16b4` (recommended), and `16b4-24`.
+# Run all 5 unit test suites (stage1..stage5_sg_test)
+ctest --test-dir build --output-on-failure
 
----
+# Run individual or all 7 head-to-head benchmark suites (1..7 or all)
+./build/sg_bench_rocksdb --suite=all
+```
 
-## 4. Building and Running
-
-### 4.1 Standalone In-Memory Build and Unit Tests
+### 3.2 Standalone In-Memory Build (Zero External Dependencies)
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
-
-### 4.2 Running Benchmarks
-
-In-memory accuracy / logical-cost run:
-
-```bash
-./build/topk_sim_bench \
-  --cases=M1,M10,H1,H10 \
-  --cc-encoding=16b4 --cc-maxloop=0 \
-  --budget=65536 --k=100 --universe=100000 --commands=1000000 --alpha=1.0
-```
-
-Staged RocksDB benchmark with multi-instance cache penetration (requires `topk_sim_bench` built with `TOPK_SIM_USE_ROCKSDB=ON` against Kvrocks `engine::Storage`):
-
-```bash
-./scripts/topk_bench_en.sh \
-  --cases=M1,M10,H10 --cc-encoding=16b4 --cc-maxloop=0 \
-  --instances=2000 --block-cache-mb=64 --write-buffer-mb=16 \
-  --no-wal-archive --fresh --no-smoke -y
-
-# Generate offline HTML/SVG report from existing CSV results
-./scripts/topk_bench_en.sh plot
-```
-
-> **Note**: Phase-specific multi-run summary plotting scripts used to produce the 8 static figures in `doc/images/` were one-off report-generation artifacts and are intentionally excluded from this repository. Use `plot_bench_csv_en.py` (or `topk_bench_en.sh plot`) for reusable per-run interactive HTML/SVG reports.
-
----
-
-## 5. Verification & Calibration Gates
-
-- **CA-1 (`cc/cf_calibration.h`)**: Validates `Bucket-Page` access and caching behavior against Kvrocks Cuckoo Filter (PR `#3567`).
-- **CA-2 (`hk/hk_calibration.h`)**: Validates `HK` field-level access counts (`414` Gets, `18` Puts on the calibration sequence) against PR `#3242`.
-- **`1 MiB` Record Guard (`common/layouts.h`)**: Pre-checks worst-case single-record size before execution and marks oversized layouts as `<case_id>_INVALID_1MiB`.

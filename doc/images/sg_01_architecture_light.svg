@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="739.8pt" height="319.32pt" viewBox="0 0 739.8 319.32" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-03T07:04:07.982534</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.1, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 319.32 
+L 739.8 319.32 
+L 739.8 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 18.653684 177.494943 
+L 130.645263 177.494943 
+Q 138.281053 177.494943 138.281053 170.591094 
+L 138.281053 91.19683 
+Q 138.281053 84.292981 130.645263 84.292981 
+L 18.653684 84.292981 
+Q 11.017895 84.292981 11.017895 91.19683 
+L 11.017895 170.591094 
+Q 11.017895 177.494943 18.653684 177.494943 
+z
+" clip-path="url(#p87c86117d6)" style="fill: #f1f5f9; stroke: #475569; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 221.002105 164.837887 
+L 385.171579 164.837887 
+Q 392.807368 164.837887 392.807368 157.934038 
+L 392.807368 71.060604 
+Q 392.807368 64.156755 385.171579 64.156755 
+L 221.002105 64.156755 
+Q 213.366316 64.156755 213.366316 71.060604 
+L 213.366316 157.934038 
+Q 213.366316 164.837887 221.002105 164.837887 
+z
+" clip-path="url(#p87c86117d6)" style="fill: #ecfdf5; stroke: #16a34a; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 443.712632 147.002943 
+L 719.237368 147.002943 
+Q 726.873158 147.002943 726.873158 140.099094 
+L 726.873158 71.060604 
+Q 726.873158 64.156755 719.237368 64.156755 
+L 443.712632 64.156755 
+Q 436.076842 64.156755 436.076842 71.060604 
+L 436.076842 140.099094 
+Q 436.076842 147.002943 443.712632 147.002943 
+z
+" clip-path="url(#p87c86117d6)" style="fill: #dcfce7; stroke: #16a34a; stroke-width: 1.7; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 170.096842 295.435698 
+L 439.258421 295.435698 
+Q 446.894211 295.435698 446.894211 288.531849 
+L 446.894211 197.63117 
+Q 446.894211 190.727321 439.258421 190.727321 
+L 170.096842 190.727321 
+Q 162.461053 190.727321 162.461053 197.63117 
+L 162.461053 288.531849 
+Q 162.461053 295.435698 170.096842 295.435698 
+z
+" clip-path="url(#p87c86117d6)" style="fill: #eff6ff; stroke: #2563eb; stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 513.707368 295.435698 
+L 719.237368 295.435698 
+Q 726.873158 295.435698 726.873158 288.531849 
+L 726.873158 197.63117 
+Q 726.873158 190.727321 719.237368 190.727321 
+L 513.707368 190.727321 
+Q 506.071579 190.727321 506.071579 197.63117 
+L 506.071579 288.531849 
+Q 506.071579 295.435698 513.707368 295.435698 
+z
+" clip-path="url(#p87c86117d6)" style="fill: #f8fafc; stroke: #64748b; stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #0f172a" x="369.9" y="25.694746" transform="rotate(-0 369.9 25.694746)">SG-TopK Architecture: Hot-Heap Guard + Four-Segment RocksDB Layout</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #475569" x="369.9" y="42.614689" transform="rotate(-0 369.9 42.614689)">Eliminates hot-path bucket writes, 21 KiB full-heap rewrites, and ~85-95% of cold mouse WAL traffic</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 9.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #0f172a" x="74.649474" y="103.571096" transform="rotate(-0 74.649474 103.571096)">TOPK.ADD / INCRBY</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="74.649474" y="121.677828" transform="rotate(-0 74.649474 121.677828)">SipHash-2-4(item, seed)</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="74.649474" y="136.923828" transform="rotate(-0 74.649474 136.923828)">64-bit non-zero fp64</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="74.649474" y="152.169828" transform="rotate(-0 74.649474 152.169828)">Per-command PageCache</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 9.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #14532d" x="303.086842" y="83.39815" transform="rotate(-0 303.086842 83.39815)">Subkey 'D': Hot Directory</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="303.086842" y="101.42618" transform="rotate(-0 303.086842 101.42618)">[occ:4B][min_slot:4B][min_cnt:4B]</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="303.086842" y="116.787602" transform="rotate(-0 303.086842 116.787602)">+ fp64[0..span-1] (compact prefix)</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="303.086842" y="132.033602" transform="rotate(-0 303.086842 132.033602)">Rewritten ONLY on eviction or</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="303.086842" y="147.16418" transform="rotate(-0 303.086842 147.16418)">when min_slot itself increments</text>
+   </g>
+   <g id="text_12">
+    <text style="font-weight: 700; font-size: 9.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #14532d" x="581.475" y="83.39815" transform="rotate(-0 581.475 83.39815)">Subkey 'H'+BE32(hp): Hot Counter Pages (512 B)</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="581.475" y="101.42618" transform="rotate(-0 581.475 101.42618)">128 x uint32_t exact counters per page (k=100 -&gt; 400 B)</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="581.475" y="116.787602" transform="rotate(-0 581.475 116.787602)">Hot hit (~50-75% Zipf): writes ONLY 1 512 B 'H' page</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="581.475" y="132.033602" transform="rotate(-0 581.475 132.033602)">Zero 'B' sketch reads/writes and zero 'V' item reads</text>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 700; font-size: 9.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #1e3a8a" x="304.677632" y="209.968716" transform="rotate(-0 304.677632 209.968716)">Subkey 'B'+BE32(bp): Cold 7-Slot Sketch (512 B)</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="304.677632" y="228.112168" transform="rotate(-0 304.677632 228.112168)">16 x 32 B buckets; 1 hash -&gt; 1 page Get (no Kickout)</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="304.677632" y="243.358168" transform="rotate(-0 304.677632 243.358168)">32 B = [fp16 x 7: 14B][cnt16 x 5: 10B][cnt32 x 2: 8B]</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="304.677632" y="258.488746" transform="rotate(-0 304.677632 258.488746)">Full-bucket miss: pow(decay, min_cnt) check</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="304.677632" y="273.850168" transform="rotate(-0 304.677632 273.850168)">No decay (~85-95% mice) -&gt; 0 dirty bytes, 0 WAL!</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 9.4px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="616.472368" y="209.968716" transform="rotate(-0 616.472368 209.968716)">Subkey 'V'+BE32(slot): Raw Strings</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="616.472368" y="227.996746" transform="rotate(-0 616.472368 227.996746)">At most k records (slot_id == item_idx)</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="616.472368" y="243.358168" transform="rotate(-0 616.472368 243.358168)">Untouched on counter increments &amp; QUERY</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="616.472368" y="258.604168" transform="rotate(-0 616.472368 258.604168)">Written ONLY on Top-k promotion/swap</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #334155" x="616.472368" y="273.850168" transform="rotate(-0 616.472368 273.850168)">Read ONLY on eviction reply or TOPK.LIST</text>
+   </g>
+   <g id="patch_7">
+    <path d="M 142.821405 127.853372 
+Q 175.823065 125.140806 207.442443 122.541855 
+" style="fill: none; stroke: #334155; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 200.097337 118.63041 
+L 207.442443 122.541855 
+L 200.834604 127.600161 
+z
+" style="fill: #334155; stroke: #334155; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #0f172a" x="175.823684" y="111.908377" transform="rotate(-0 175.823684 111.908377)">1. Check 'D'</text>
+   </g>
+   <g id="patch_8">
+    <path d="M 397.351993 106.15517 
+Q 414.441459 106.15517 430.05152 106.15517 
+" style="fill: none; stroke: #16a34a; stroke-width: 1.6; stroke-linecap: round"/>
+    <path d="M 423.05152 101.65517 
+L 430.05152 106.15517 
+L 423.05152 110.65517 
+z
+" style="fill: #16a34a; stroke: #16a34a; stroke-width: 1.6; stroke-linecap: round"/>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 700; font-size: 8.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #16a34a" x="414.442105" y="93.498113" transform="rotate(-0 414.442105 93.498113)">Hit!</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 303.086842 167.98972 
+Q 303.086842 177.783169 303.086842 186.189675 
+" style="fill: none; stroke: #2563eb; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 307.586842 179.189675 
+L 303.086842 186.189675 
+L 298.586842 179.189675 
+z
+" style="fill: #2563eb; stroke: #2563eb; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_28">
+    <text style="font-weight: 700; font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #2563eb" x="345.72" y="178.070264" transform="rotate(-0 345.72 178.070264)">Miss (occ == k)</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 452.788781 244.232151 
+Q 476.481618 244.232151 500.174456 244.232151 
+" style="fill: none; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 458.788781 248.232151 
+L 452.788781 244.232151 
+L 458.788781 240.232151 
+" style="fill: none; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 494.174456 240.232151 
+L 500.174456 244.232151 
+L 494.174456 248.232151 
+" style="fill: none; stroke: #475569; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_29">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; fill: #334155" transform="translate(457.24102 218.014278)">Guarded</text>
+    <text style="font-weight: 700; font-size: 8px; font-family: 'DejaVu Sans'; fill: #334155" transform="translate(464.344145 226.972528)">Swap</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p87c86117d6">
+   <rect x="7.2" y="7.2" width="725.4" height="304.92"/>
+  </clipPath>
+ </defs>
+</svg>
